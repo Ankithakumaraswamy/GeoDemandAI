@@ -1,0 +1,237 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --gd-ivory:      #FAF7F0;
+    --gd-cream:      #F3EDE2;
+    --gd-card:       #FFFFFF;
+    --gd-charcoal:   #2B2B2B;
+    --gd-muted:      #6B6B6B;
+    --gd-gold:       #B8963E;
+    --gd-champagne:  #E8D9B5;
+    --gd-gold-deep:  #9A7B2F;
+    --gd-sage:       #6B8F71;
+    --gd-amber:      #C9A227;
+    --gd-terracotta: #B5654A;
+
+    --gd-font-head: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --gd-font-body: 'Inter', 'Segoe UI', Arial, sans-serif;
+    --gd-radius:    16px;
+    --gd-radius-sm: 10px;
+    --gd-shadow:    0 8px 30px rgba(0, 0, 0, 0.06);
+    --gd-shadow-hover: 0 12px 36px rgba(0, 0, 0, 0.09);
+    --gd-ease:      all 0.3s ease;
+}
+
+/* ---------- Base ----------
+   Font is set on containers, never on every <span>: Streamlit's icons are
+   spans with their own icon font, and overriding it prints the icon name
+   as text (the old "visibili" bug on the password field). */
+html, body, .stApp {
+    background: var(--gd-ivory) !important;
+    color: var(--gd-charcoal);
+    font-family: var(--gd-font-body);
+}
+.stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea,
+.stMarkdown, [data-testid="stWidgetLabel"] {
+    font-family: var(--gd-font-body);
+    color: var(--gd-charcoal);
+}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+    font-family: var(--gd-font-head) !important;
+    color: var(--gd-charcoal) !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.2px;
+}
+.block-container {
+    padding-top: 2.5rem !important;
+    padding-bottom: 4rem !important;
+    max-width: 1200px;
+}
+
+/* ---------- Hide Streamlit chrome ----------
+   The header bar is made transparent rather than removed, so the sidebar
+   open/close arrow keeps working; only the toolbar, menu and Deploy go. */
+header[data-testid="stHeader"] { background: transparent !important; box-shadow: none !important; }
+[data-testid="stToolbar"], [data-testid="stMainMenu"], #MainMenu,
+.stAppDeployButton, .stDeployButton, [data-testid="stDecoration"],
+[data-testid="stStatusWidget"], footer { display: none !important; visibility: hidden !important; }
+
+/* ---------- Sidebar ---------- */
+section[data-testid="stSidebar"] {
+    background: var(--gd-cream) !important;
+    border-right: 1px solid var(--gd-champagne);
+}
+
+/* ---------- Typography helpers ---------- */
+.gd-eyebrow {
+    font-family: var(--gd-font-body); font-size: 0.78rem; font-weight: 600;
+    letter-spacing: 2.2px; text-transform: uppercase; color: var(--gd-gold);
+    margin-bottom: 6px;
+}
+.gd-display {
+    font-family: var(--gd-font-head); font-weight: 700; color: var(--gd-charcoal);
+    font-size: clamp(2.1rem, 4.5vw, 3.4rem); line-height: 1.15; margin: 0 0 14px 0;
+}
+.gd-lead { color: var(--gd-muted); font-size: 1.08rem; line-height: 1.7; max-width: 640px; }
+.gd-muted { color: var(--gd-muted) !important; }
+
+.gd-section-title {
+    font-family: var(--gd-font-head); font-size: 1.55rem; font-weight: 600;
+    color: var(--gd-charcoal); margin: 2.2rem 0 1rem 0; padding-bottom: 8px;
+    display: inline-block; position: relative;
+}
+.gd-section-title::after {
+    content: ""; position: absolute; left: 0; bottom: 0;
+    width: 56px; height: 2px; background: var(--gd-gold); border-radius: 2px;
+}
+.gd-section-sub { color: var(--gd-muted); font-size: 0.95rem; margin: -6px 0 16px 0; }
+.gd-divider { height: 1px; background: var(--gd-champagne); border: none; margin: 2rem 0; }
+
+/* ---------- Cards ---------- */
+.gd-card {
+    background: var(--gd-card); border: 1px solid var(--gd-champagne);
+    border-radius: var(--gd-radius); box-shadow: var(--gd-shadow);
+    padding: 24px 26px; transition: var(--gd-ease); height: 100%;
+}
+.gd-card:hover { box-shadow: var(--gd-shadow-hover); border-color: var(--gd-gold); }
+.gd-card h4 { margin: 0 0 6px 0; font-size: 1.15rem; }
+.gd-card p  { color: var(--gd-muted); margin: 0; line-height: 1.6; }
+
+/* Streamlit bordered containers become cards too */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--gd-card);
+    border: 1px solid var(--gd-champagne) !important;
+    border-radius: var(--gd-radius) !important;
+    box-shadow: var(--gd-shadow);
+}
+
+/* ---------- KPI cards ---------- */
+.gd-kpi {
+    background: var(--gd-card); border: 1px solid var(--gd-champagne);
+    border-radius: var(--gd-radius); box-shadow: var(--gd-shadow);
+    padding: 22px 20px; text-align: center; transition: var(--gd-ease);
+    border-top: 3px solid var(--gd-gold);
+}
+.gd-kpi:hover { transform: translateY(-2px); box-shadow: var(--gd-shadow-hover); }
+.gd-kpi-value {
+    font-family: var(--gd-font-head); font-size: 2.2rem; font-weight: 700;
+    color: var(--gd-charcoal); line-height: 1.1;
+}
+.gd-kpi-label {
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 1.6px;
+    text-transform: uppercase; color: var(--gd-muted); margin-top: 8px;
+}
+.gd-kpi-note { font-size: 0.82rem; color: var(--gd-muted); margin-top: 6px; }
+
+/* ---------- Badges ---------- */
+.gd-badge {
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.6px;
+    text-transform: uppercase; border: 1px solid;
+}
+.gd-badge-good     { color: var(--gd-sage);       background: rgba(107,143,113,0.10); border-color: rgba(107,143,113,0.45); }
+.gd-badge-moderate { color: #8C7015;              background: rgba(201,162,39,0.12);  border-color: rgba(201,162,39,0.50); }
+.gd-badge-risk     { color: var(--gd-terracotta); background: rgba(181,101,74,0.10);  border-color: rgba(181,101,74,0.45); }
+.gd-badge-gold     { color: var(--gd-gold-deep);  background: rgba(232,217,181,0.35); border-color: var(--gd-champagne); }
+
+/* ---------- Buttons: gold outline -> gold fill on hover ---------- */
+.stButton > button, [data-testid="stFormSubmitButton"] > button {
+    background: transparent !important;
+    color: var(--gd-gold-deep) !important;
+    border: 1px solid var(--gd-gold) !important;
+    border-radius: var(--gd-radius-sm) !important;
+    padding: 0.6rem 1.4rem !important;
+    font-family: var(--gd-font-body) !important;
+    font-weight: 600 !important; letter-spacing: 0.4px;
+    transition: var(--gd-ease) !important;
+    box-shadow: none !important;
+}
+.stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
+    background: var(--gd-gold) !important; color: #FFFFFF !important;
+    border-color: var(--gd-gold) !important;
+}
+.stButton > button:focus:not(:active) { border-color: var(--gd-gold-deep) !important; color: var(--gd-gold-deep) !important; }
+.stButton > button p, [data-testid="stFormSubmitButton"] > button p { color: inherit !important; }
+
+/* type="primary" buttons are the solid call-to-action */
+.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"],
+[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"] {
+    background: var(--gd-gold) !important; color: #FFFFFF !important;
+}
+.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover,
+[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"]:hover {
+    background: var(--gd-gold-deep) !important; border-color: var(--gd-gold-deep) !important;
+}
+
+/* ---------- Inputs & selectboxes ---------- */
+div[data-baseweb="input"], div[data-baseweb="base-input"],
+div[data-baseweb="select"] > div, div[data-baseweb="textarea"] {
+    background: var(--gd-card) !important;
+    border-color: var(--gd-champagne) !important;
+    border-radius: var(--gd-radius-sm) !important;
+    transition: var(--gd-ease);
+}
+div[data-baseweb="input"] input, div[data-baseweb="select"] div { color: var(--gd-charcoal) !important; }
+div[data-baseweb="input"]:focus-within, div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--gd-gold) !important;
+    box-shadow: 0 0 0 3px rgba(184,150,62,0.15) !important;
+}
+div[data-baseweb="popover"] ul, ul[data-baseweb="menu"] {
+    background: var(--gd-card) !important; border: 1px solid var(--gd-champagne) !important;
+    border-radius: var(--gd-radius-sm) !important;
+}
+ul[data-baseweb="menu"] li { color: var(--gd-charcoal) !important; }
+ul[data-baseweb="menu"] li:hover, ul[data-baseweb="menu"] li[aria-selected="true"] {
+    background: var(--gd-cream) !important;
+}
+
+/* ---------- Tabs ---------- */
+.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid var(--gd-champagne); }
+.stTabs [data-baseweb="tab"] { color: var(--gd-muted) !important; font-weight: 500; transition: var(--gd-ease); }
+.stTabs [aria-selected="true"] { color: var(--gd-gold-deep) !important; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: var(--gd-gold) !important; }
+
+/* ---------- Tables / alerts / progress ---------- */
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--gd-champagne); border-radius: var(--gd-radius-sm); overflow: hidden;
+}
+[data-testid="stProgress"] > div > div > div > div { background-color: var(--gd-gold) !important; }
+
+/* ---------- Embedded landing story (components.html iframe) ---------- */
+[data-testid="stIFrame"], .stElementContainer iframe, .element-container iframe {
+    border: 1px solid var(--gd-champagne) !important;
+    border-radius: 18px; box-shadow: var(--gd-shadow); background: var(--gd-ivory);
+}
+
+/* ---------- Landing sections ---------- */
+.gd-nav { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.gd-brand { font-family: var(--gd-font-head); font-size: 1.45rem; font-weight: 700; color: var(--gd-charcoal); }
+.gd-brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gd-gold); display: inline-block; }
+.gd-step-num {
+    font-family: var(--gd-font-head); font-size: 2rem; font-weight: 600;
+    color: var(--gd-champagne); line-height: 1; margin-bottom: 14px;
+}
+.gd-icon {
+    width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center;
+    justify-content: center; background: var(--gd-cream); border: 1px solid var(--gd-champagne);
+    margin-bottom: 14px;
+}
+.gd-icon svg { width: 22px; height: 22px; stroke: var(--gd-gold-deep); fill: none; stroke-width: 1.6; }
+.gd-cta {
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--gd-cream) 100%);
+    border: 1px solid var(--gd-champagne); border-radius: 18px; box-shadow: var(--gd-shadow);
+    padding: 44px 28px 18px 28px; text-align: center; margin-top: 2.6rem;
+}
+.gd-cta h2 { font-family: var(--gd-font-head); font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 10px 0; }
+.gd-cta p  { color: var(--gd-muted); margin: 0 auto 6px auto; max-width: 520px; }
+.gd-footer { text-align: center; color: var(--gd-muted); font-size: 0.82rem; margin-top: 2.4rem; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .block-container { padding: 1.5rem 1rem 3rem 1rem !important; }
+    .gd-card { padding: 18px; }
+    .gd-kpi { padding: 18px 14px; margin-bottom: 12px; }
+    .gd-kpi-value { font-size: 1.8rem; }
+    .gd-section-title { font-size: 1.3rem; }
+    .gd-lead { font-size: 1rem; }
+}

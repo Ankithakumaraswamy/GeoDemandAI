@@ -1,0 +1,141 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#1E1B16;font-family:Inter,Arial,sans-serif;overflow:hidden}
+#deck{position:absolute;inset:0}
+.fade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 55%,rgba(20,16,10,0) 50%,rgba(20,16,10,.38) 100%)}
+.tag{position:absolute;left:14px;top:14px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#9A7B2F;
+  background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid #E8D9B5;border-radius:12px;padding:9px 13px;max-width:70%;
+  box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.tag b{display:block;font:600 14px Georgia,'Playfair Display',serif;letter-spacing:0;text-transform:none;color:#2B2B2B;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key{position:absolute;right:14px;bottom:12px;display:flex;flex-direction:column;gap:5px;font-size:11px;color:#5E5A52;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border:1px solid #E8D9B5;border-radius:10px;padding:8px 10px}
+.key span{display:flex;align-items:center;gap:7px}
+.key i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.hint{position:absolute;left:16px;bottom:12px;font-size:10.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.mode{position:absolute;right:14px;top:14px;display:flex;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid #E8D9B5;
+  border-radius:10px;padding:3px;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.mode button{border:none;background:transparent;font:600 11px Inter,Arial;color:#6B6B6B;padding:6px 10px;border-radius:7px;cursor:pointer}
+.mode button.on{background:#B8963E;color:#fff}
+.credit{position:absolute;left:16px;bottom:28px;font-size:9px;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tip{position:absolute;pointer-events:none;background:#2B2B2B;color:#fff;font-size:11.5px;line-height:1.45;padding:7px 10px;border-radius:8px;
+  transform:translate(10px,10px);display:none;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#6B6B6B;font-size:13px;text-align:center;padding:20px}
+</style></head>
+<body>
+<div id="deck"></div><div class="fade"></div>
+<div class="tag">Neighbourhood in 3D<b id="ttl"></b></div>
+<div class="key">
+  <span><i style="background:linear-gradient(#F1DC9C,#9A7B2F)"></i>Business density (taller = busier)</span>
+  <span><i style="background:#B5654A"></i>Existing competitors</span>
+  <span><i style="background:#B8963E;border-radius:50%"></i>Your location</span>
+</div>
+<div class="mode"><button id="mSat" class="on">Satellite</button><button id="mMap">Map</button></div>
+<div class="credit" id="credit">Imagery © Esri, Maxar, Earthstar Geographics</div>
+<div class="hint">Drag to rotate · scroll to zoom</div>
+<div class="tip" id="tip"></div>
+<div class="fallback" id="fb">The 3D view needs WebGL, which this browser has turned off.<br>Everything else on the report works normally.</div>
+<script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
+<script>
+(function(){
+  var D = __DATA__;
+  document.getElementById('ttl').textContent = D.label;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!window.deck) { document.getElementById('fb').style.display = 'flex'; return; }
+  var tip = document.getElementById('tip');
+
+  var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  var BASES = {
+    sat: { url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', credit: 'Imagery © Esri, Maxar, Earthstar Geographics', overlays: true },
+    map: { url: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', credit: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors', overlays: false }
+  };
+  function raster(id, url, opacity){
+    return new deck.TileLayer({
+      id: id, data: url, minZoom: 0, maxZoom: 19, tileSize: 256, opacity: opacity,
+      renderSubLayers: function(props){
+        var b = props.tile.bbox;
+        return new deck.BitmapLayer(props, { data: null, image: props.data, bounds: [b.west, b.south, b.east, b.north] });
+      }
+    });
+  }
+  var mode = 'sat';
+  function baseLayers(){
+    var b = BASES[mode], out = [raster('base-' + mode, b.url, 1)];
+    if (b.overlays){
+      out.push(raster('roads', ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 0.75));
+      out.push(raster('places', ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 0.95));
+    }
+    return out;
+  }
+  var rings = new deck.ScatterplotLayer({
+    id:'rings', data:[{r:1000,c:[241,220,156,235]},{r:500,c:[226,128,98,240]}],
+    getPosition:function(){ return [D.lon, D.lat]; }, getRadius:function(d){ return d.r; },
+    stroked:true, filled:false, lineWidthMinPixels:2, getLineColor:function(d){ return d.c; }
+  });
+  var density = new deck.HexagonLayer({
+    id:'density', data:D.points, getPosition:function(d){ return [d[1], d[0]]; },
+    radius:110, coverage:.78, extruded:true, elevationScale:1, elevationRange:[0, 520], upperPercentile:99,
+    colorRange:[[240,230,206,90],[232,212,164,150],[216,186,112,215],[198,162,76,240],[178,142,56,250],[142,110,36,255]],
+    material:{ambient:.55, diffuse:.6, shininess:48, specularColor:[255,236,190]},
+    pickable:true, autoHighlight:true, highlightColor:[255,255,255,90],
+    transitions:{elevationScale:{duration:1400}}
+  });
+  var rivals = new deck.ColumnLayer({
+    id:'rivals', data:D.competitors, getPosition:function(d){ return [d[1], d[0]]; },
+    diskResolution:20, radius:24, extruded:true, getElevation:120, getFillColor:[214,96,64,255],
+    material:{ambient:.6, diffuse:.5}, pickable:true
+  });
+  var beam = new deck.ColumnLayer({
+    id:'beam', data:[0], getPosition:function(){ return [D.lon, D.lat]; },
+    diskResolution:32, radius:30, extruded:true, getElevation:1250, getFillColor:[214,172,70,255],
+    material:{ambient:.85, diffuse:.5, shininess:90, specularColor:[255,244,210]}
+  });
+  var halo = new deck.ScatterplotLayer({
+    id:'halo', data:[0], getPosition:function(){ return [D.lon, D.lat]; }, getRadius:95,
+    filled:true, getFillColor:[184,150,62,80], stroked:true, getLineColor:[184,150,62,255], lineWidthMinPixels:2
+  });
+
+  var view = { longitude:D.lon, latitude:D.lat, zoom:13.55, pitch:48, bearing:-20, minZoom:12, maxZoom:17.5 };
+  var orbiting = !reduce, lastT = null;
+  var app = new deck.DeckGL({
+    container:'deck', initialViewState:view, controller:true,
+    layers:baseLayers().concat([rings, density, rivals, halo, beam]),
+    parameters:{clearColor:[30/255,27/255,22/255,1]},
+    onViewStateChange:function(e){ if (e.interactionState && (e.interactionState.isDragging || e.interactionState.isZooming)) orbiting = false; view = e.viewState; app.setProps({viewState:view}); },
+    onHover:function(info){
+      if (!info.object){ tip.style.display = 'none'; return; }
+      var t = info.layer.id === 'density' ? (info.object.points.length + ' businesses in this block')
+            : info.layer.id === 'rivals' ? info.object[2] + ' · ' + Math.round(info.object[3]) + ' m away' : '';
+      if (!t){ tip.style.display = 'none'; return; }
+      tip.textContent = t; tip.style.left = info.x + 'px'; tip.style.top = info.y + 'px'; tip.style.display = 'block';
+    },
+    onError:function(){ document.getElementById('fb').style.display = 'flex'; }
+  });
+  function setMode(m){
+    mode = m;
+    document.getElementById('mSat').classList.toggle('on', m === 'sat');
+    document.getElementById('mMap').classList.toggle('on', m === 'map');
+    document.getElementById('credit').textContent = BASES[m].credit;
+    document.getElementById('credit').style.color = m === 'sat' ? 'rgba(255,255,255,.75)' : '#6B6B6B';
+    document.querySelector('.hint').style.color = m === 'sat' ? '#fff' : '#6B6B6B';
+    document.body.style.background = m === 'sat' ? '#1E1B16' : '#F6F1E6';
+    app.setProps({ layers: baseLayers().concat([rings, density, rivals, halo, beam]) });
+  }
+  document.getElementById('mSat').onclick = function(){ setMode('sat'); };
+  document.getElementById('mMap').onclick = function(){ setMode('map'); };
+
+  if (!reduce) (function spin(ts){
+    if (orbiting){
+      if (lastT !== null){ view = Object.assign({}, view, { bearing:(view.bearing + (ts - lastT) * 0.004) % 360 }); app.setProps({viewState:view}); }
+      lastT = ts;
+    }
+    requestAnimationFrame(spin);
+  })(performance.now());
+})();
+</script>
+</body></html>

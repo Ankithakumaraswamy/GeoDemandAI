@@ -1,0 +1,716 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivory:#FAF7F0; --cream:#F3EDE2; --card:#FFFFFF; --charcoal:#2B2B2B; --muted:#6B6B6B;
+  --gold:#B8963E; --champ:#E8D9B5; --gold-deep:#9A7B2F; --sage:#6B8F71; --amber:#C9A227; --terra:#B5654A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--ivory);color:var(--charcoal);font-family:'Inter',Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+/* overflow-x:hidden on body would make it a scroll container and break the sticky stage */
+body{overflow-x:clip}
+::-webkit-scrollbar{width:8px} ::-webkit-scrollbar-thumb{background:var(--champ);border-radius:8px}
+
+#story{position:relative}
+.stage{position:sticky;top:0;height:100vh;width:100%;overflow:hidden;
+  background:radial-gradient(ellipse at 60% 40%, #FFFFFF 0%, var(--ivory) 55%, var(--cream) 100%)}
+#gl{display:block;width:100%;height:100%}
+.vignette{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg, rgba(250,247,240,.92) 0%, rgba(250,247,240,.55) 34%, rgba(250,247,240,0) 58%)}
+
+.panels{position:relative;margin-top:-100vh;z-index:2}
+.panel{height:100vh;display:flex;align-items:center;padding:0 6vw}
+.card{max-width:450px;background:rgba(255,255,255,.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  border:1px solid var(--champ);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.06);padding:34px 34px 30px;
+  opacity:0;transform:translateY(26px);transition:opacity .7s ease, transform .7s ease}
+.panel.active .card{opacity:1;transform:none}
+.kicker{font-size:.72rem;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold);margin-bottom:14px;
+  display:flex;align-items:center;gap:10px}
+.kicker:before{content:"";width:26px;height:1px;background:var(--gold)}
+h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:clamp(2.6rem,5.4vw,4.2rem);line-height:1.04;margin-bottom:16px}
+h2{font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.22;margin-bottom:14px}
+.underline{width:56px;height:2px;background:var(--gold);border-radius:2px;margin:6px 0 16px}
+p.copy{color:var(--muted);font-size:1.02rem;line-height:1.7}
+.tag{font-size:1.18rem;color:var(--charcoal);line-height:1.55;margin-bottom:22px}
+
+.hint{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.8rem;letter-spacing:1.6px;text-transform:uppercase}
+.hint .line{width:1px;height:34px;background:var(--champ);position:relative;overflow:hidden}
+.hint .line:after{content:"";position:absolute;left:0;top:-34px;width:1px;height:34px;background:var(--gold);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{to{top:34px}}
+
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);
+  border:1px solid var(--champ);font-size:.82rem;font-weight:600;color:var(--charcoal)}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.dots{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:12px}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--champ);transition:all .3s ease}
+.dots span.on{background:var(--gold);transform:scale(1.5)}
+.counter{position:fixed;left:6vw;bottom:26px;z-index:3;font-size:.74rem;letter-spacing:2px;color:var(--muted)}
+.counter b{color:var(--gold-deep);font-weight:600}
+
+.end{height:70px;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  font-size:.78rem;letter-spacing:1.8px;text-transform:uppercase;background:var(--ivory)}
+
+/* No WebGL / scripts blocked: keep a calm static backdrop, show all text */
+body.no3d #gl{display:none}
+body.no3d .stage{background:radial-gradient(circle at 70% 45%, var(--champ) 0%, var(--cream) 30%, var(--ivory) 65%)}
+body.static .card{opacity:1;transform:none;transition:none}
+
+@media (max-width:760px){
+  .vignette{background:linear-gradient(180deg, rgba(250,247,240,.9) 0%, rgba(250,247,240,.55) 45%, rgba(250,247,240,0) 70%)}
+  .panel{align-items:flex-start;padding:70px 18px 0}
+  .card{padding:24px 22px;max-width:100%}
+  .dots{right:10px}
+  .counter{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .card{transition:none} .hint .line:after{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="story">
+  <div class="stage"><canvas id="gl"></canvas><div class="vignette"></div></div>
+  <div class="panels">
+    <section class="panel" data-i="0"><div class="card">
+      <div class="kicker">Location intelligence · Bengaluru</div>
+      <h1>GeoDemand AI</h1>
+      <p class="tag">Know where to open before you invest.</p>
+      <div class="hint"><span class="line"></span>Scroll to explore</div>
+    </div></section>
+    <section class="panel" data-i="1"><div class="card">
+      <div class="kicker">The problem</div>
+      <h2>Most new businesses struggle because of the wrong location.</h2>
+      <div class="underline"></div>
+      <p class="copy">Open in the wrong place and even a great business has to fight for every customer.</p>
+    </div></section>
+    <section class="panel" data-i="2"><div class="card">
+      <div class="kicker">Demand</div>
+      <h2>We map demand — the density of businesses and activity within 1 km of every location.</h2>
+      <div class="underline"></div>
+      <p class="copy">Busy areas glow brighter. Quiet ones stay calm.</p>
+    </div></section>
+    <section class="panel" data-i="3"><div class="card">
+      <div class="kicker">Competition</div>
+      <h2>We measure how crowded your category already is.</h2>
+      <div class="underline"></div>
+      <p class="copy">Every same-category business within 500 m counts as a competitor.</p>
+    </div></section>
+    <section class="panel" data-i="4"><div class="card">
+      <div class="kicker">Prediction</div>
+      <h2>Our machine learning model predicts your success probability.</h2>
+      <div class="underline"></div>
+      <p class="copy">A Random Forest of decision trees weighs demand, competition and business type into a single score.</p>
+    </div></section>
+    <section class="panel" data-i="5"><div class="card">
+      <div class="kicker">The answer</div>
+      <h2>Your best location. Backed by data.</h2>
+      <div class="underline"></div>
+      <div class="chips">
+        <span class="chip"><i style="background:var(--gold)"></i>Demand</span>
+        <span class="chip"><i style="background:var(--terra)"></i>Competition</span>
+        <span class="chip"><i style="background:var(--sage)"></i>Success</span>
+      </div>
+    </div></section>
+  </div>
+  <div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="counter"><b id="cn">01</b> / 06</div>
+</div>
+<div class="end">Continue below ↓</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hasGSAP = !!(window.gsap && window.ScrollTrigger);
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  var dots = Array.prototype.slice.call(document.querySelectorAll('.dots span'));
+  var counter = document.getElementById('cn');
+  var state = { p: 0 };              // story progress: 0 (hero) .. 5 (answer)
+
+  function setActive(i){
+    panels.forEach(function(el, k){ el.classList.toggle('active', k === i); });
+    dots.forEach(function(el, k){ el.classList.toggle('on', k === i); });
+    counter.textContent = '0' + (i + 1);
+  }
+
+  // ---------- Text panels + progress ----------
+  if (hasGSAP && !reduce){
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(state, { p: 5, ease: 'none',
+      scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 0.9 } });
+    panels.forEach(function(el, i){
+      ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 45%',
+        onToggle: function(self){ if (self.isActive) setActive(i); } });
+    });
+    setActive(0);
+  } else {
+    document.body.classList.add('static');
+    // Without animation libraries / with reduced motion: just track which panel is centred.
+    var onScroll = function(){
+      var i = Math.round(window.scrollY / window.innerHeight);
+      setActive(Math.max(0, Math.min(5, i)));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+
+  // ---------- 3D scene ----------
+  function webglOK(){
+    try { var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch(e){ return false; }
+  }
+  if (!window.THREE || !webglOK()){ document.body.classList.add('no3d'); return; }
+
+  // Brand colours are authored in sRGB; L() converts them to linear for physically based lighting.
+  var L = function(hex){ return new THREE.Color(hex).convertSRGBToLinear(); };
+  var C = { ivory:0xFAF7F0, cream:0xF3EDE2, white:0xFFFFFF, gold:0xB8963E, champ:0xE8D9B5,
+            goldDeep:0x9A7B2F, terra:0xB5654A, sage:0x6B8F71 };
+  var clamp = function(x,a,b){ return Math.min(b, Math.max(a, x)); };
+  var ss = function(e0,e1,x){ var t = clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+  var lerp = function(a,b,t){ return a + (b-a)*t; };
+  var backOut = function(t){ var c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+  var bounceOut = function(t){ var n=7.5625, d=2.75;
+    if (t < 1/d) return n*t*t; if (t < 2/d) return n*(t-=1.5/d)*t+.75;
+    if (t < 2.5/d) return n*(t-=2.25/d)*t+.9375; return n*(t-=2.625/d)*t+.984375; };
+  var seed = 11; var rnd = function(){ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; };
+
+  var small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  var canvas = document.getElementById('gl');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(C.ivory, 1);                 // clear colour is written as-is (sRGB)
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(L(C.ivory), 48, 110);
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 240);
+
+  // ---- Image-based lighting: a warm sky dome baked into an environment map ----
+  (function(){
+    var envScene = new THREE.Scene();
+    var g = new THREE.SphereGeometry(50, 32, 16), pos = g.attributes.position, cols = [];
+    var top = L(0xFFFFFF), mid = L(0xF7F2EA), low = L(0xD9D1C2), tmp = new THREE.Color();
+    for (var i = 0; i < pos.count; i++){
+      var y = pos.getY(i) / 50;
+      if (y > 0) tmp.copy(mid).lerp(top, Math.pow(y, 0.6)); else tmp.copy(mid).lerp(low, Math.min(1, -y*2.2));
+      cols.push(tmp.r, tmp.g, tmp.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    envScene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    var sunPanel = new THREE.Mesh(new THREE.PlaneGeometry(16, 16),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(5.0, 4.8, 4.4), side: THREE.DoubleSide }));
+    sunPanel.position.set(24, 30, 16); sunPanel.lookAt(0, 0, 0); envScene.add(sunPanel);
+    var pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(envScene, 0.02).texture;
+    pm.dispose();
+  })();
+
+  // ---- Lights: warm late-afternoon sun with soft shadows ----
+  scene.add(new THREE.HemisphereLight(L(0xFFFFFF), L(0xE2D9C9), 0.4));
+  var sun = new THREE.DirectionalLight(L(0xFFF4E6), 1.2);
+  sun.position.set(24, 30, 16); sun.castShadow = true;
+  var sm = small ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm);
+  var sc = sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 5; sc.far = 95;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
+  scene.add(sun); scene.add(sun.target);
+
+  var world = new THREE.Group(); scene.add(world);
+
+  // ---- City layout ----
+  var N = 13, GAP = 2.3, half = (N-1)*GAP/2, S = N*GAP + GAP;
+  var BEST = [-4.6, -4.6];                              // block the story ends on (becomes a small park)
+  var FW = 0.5, FH = 0.42;                              // facade tile = one window bay x one floor
+
+  function newBuf(){ return { p:[], n:[], u:[], c:[], i:[], v:0 }; }
+  var stoneBuf = newBuf(), glassBuf = newBuf(), roofBuf = newBuf(), edgePts = [], solids = [], parks = [];
+  var WHITE = L(0xFFFFFF), ROOF = L(0xECE4D4), UNIT = L(0xE2D9C8);
+  var TINTS = [L(0xFFFFFF), L(0xFAF5EC), L(0xF4ECDF), L(0xFDFAF4), L(0xF2EADC)];
+
+  function quad(buf, a, U, V, uv0, uv1, col){
+    var nx = U[1]*V[2]-U[2]*V[1], ny = U[2]*V[0]-U[0]*V[2], nz = U[0]*V[1]-U[1]*V[0];
+    var len = Math.sqrt(nx*nx+ny*ny+nz*nz) || 1; nx/=len; ny/=len; nz/=len;
+    var pts = [a, [a[0]+U[0],a[1]+U[1],a[2]+U[2]],
+               [a[0]+U[0]+V[0],a[1]+U[1]+V[1],a[2]+U[2]+V[2]], [a[0]+V[0],a[1]+V[1],a[2]+V[2]]];
+    var uvs = [[uv0[0],uv0[1]],[uv1[0],uv0[1]],[uv1[0],uv1[1]],[uv0[0],uv1[1]]];
+    for (var k = 0; k < 4; k++){
+      buf.p.push(pts[k][0],pts[k][1],pts[k][2]); buf.n.push(nx,ny,nz);
+      buf.u.push(uvs[k][0],uvs[k][1]); buf.c.push(col.r,col.g,col.b);
+    }
+    buf.i.push(buf.v, buf.v+1, buf.v+2, buf.v, buf.v+2, buf.v+3); buf.v += 4;
+  }
+  function box(buf, x, z, w, d, y0, h, col, edges){
+    var x0=x-w/2, x1=x+w/2, z0=z-d/2, z1=z+d/2, y1=y0+h, v0=y0/FH, v1=y1/FH;
+    quad(buf, [x1,y0,z1], [0,0,-d], [0,h,0], [0,v0], [d/FW,v1], col);
+    quad(buf, [x0,y0,z0], [0,0, d], [0,h,0], [0,v0], [d/FW,v1], col);
+    quad(buf, [x0,y0,z1], [ w,0,0], [0,h,0], [0,v0], [w/FW,v1], col);
+    quad(buf, [x1,y0,z0], [-w,0,0], [0,h,0], [0,v0], [w/FW,v1], col);
+    quad(roofBuf, [x0,y1,z1], [w,0,0], [0,0,-d], [0,0], [1,1], buf === roofBuf ? col : ROOF);
+    if (!edges) return;
+    var c = [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+    [[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(function(e){
+      edgePts.push(c[e[0]][0],c[e[0]][1],c[e[0]][2], c[e[1]][0],c[e[1]][1],c[e[1]][2]);
+    });
+  }
+  function building(x, z, w, d, h){
+    var tint = TINTS[Math.floor(rnd()*TINTS.length)];
+    if (h > 3.0 && w > 0.6 && d > 0.6){                 // stone podium + glass tower
+      var ph = 0.5 + rnd()*0.45;
+      box(stoneBuf, x, z, w, d, 0, ph, tint, true);
+      var tw = w*(0.58 + rnd()*0.2), td = d*(0.58 + rnd()*0.2);
+      box(glassBuf, x, z, tw, td, ph, h - ph, WHITE, true);
+      if (rnd() < 0.7) box(roofBuf, x, z, tw*0.42, td*0.42, h, 0.16 + rnd()*0.22, UNIT, false);
+    } else if (h > 1.7 && rnd() < 0.5){                 // stepped setback block
+      var h1 = h*(0.55 + rnd()*0.15);
+      box(stoneBuf, x, z, w, d, 0, h1, tint, true);
+      box(stoneBuf, x, z, w*0.74, d*0.74, h1, h - h1, tint, true);
+    } else {                                            // low/mid-rise with rooftop units
+      box(stoneBuf, x, z, w, d, 0, h, tint, true);
+      var n = Math.floor(rnd()*3);
+      for (var k = 0; k < n; k++){
+        box(roofBuf, x + (rnd()-.5)*w*0.5, z + (rnd()-.5)*d*0.5,
+            0.12 + rnd()*0.14, 0.12 + rnd()*0.14, h, 0.07 + rnd()*0.09, UNIT, false);
+      }
+    }
+    solids.push({ x:x, z:z, w:w, d:d, h:h });
+  }
+  for (var gx = 0; gx < N; gx++){
+    for (var gz = 0; gz < N; gz++){
+      var cx = gx*GAP - half, cz = gz*GAP - half;
+      if (Math.abs(cx - BEST[0]) < 0.1 && Math.abs(cz - BEST[1]) < 0.1){ parks.push([cx, cz]); continue; }
+      var dc = Math.min(1, Math.sqrt(cx*cx + cz*cz) / half);
+      var r = rnd(), lots;
+      if (r < 0.42) lots = [[0, 0, 1.5, 1.5]];
+      else if (r < 0.78) lots = rnd() < 0.5 ? [[-0.38,0,0.72,1.5],[0.38,0,0.72,1.5]] : [[0,-0.38,1.5,0.72],[0,0.38,1.5,0.72]];
+      else lots = [[-0.38,-0.38,0.72,0.72],[0.38,-0.38,0.72,0.72],[-0.38,0.38,0.72,0.72],[0.38,0.38,0.72,0.72]];
+      lots.forEach(function(l){
+        var h = 0.45 + rnd()*1.05 + Math.pow(1 - dc, 1.6)*5.4*rnd();
+        if (lots.length === 1) h *= 1.12;
+        var db = Math.sqrt(Math.pow(cx - BEST[0], 2) + Math.pow(cz - BEST[1], 2));
+        if (db < 5.2) h = Math.min(h, 0.6 + db*0.22);   // low-rise around the best block
+        building(cx + l[0], cz + l[1], l[2] - 0.08, l[3] - 0.08, h);
+      });
+    }
+  }
+
+  function facadeTexture(kind){
+    var cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d');
+    if (kind === 'stone'){
+      g.fillStyle = '#F8F3EA'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#E4D8BF'; g.fillRect(20, 22, 88, 78);                 // frame
+      var gr = g.createLinearGradient(0, 26, 0, 98);
+      gr.addColorStop(0, '#B9C1C1'); gr.addColorStop(1, '#DCDFD9');
+      g.fillStyle = gr; g.fillRect(24, 26, 80, 70);                        // glass
+      g.fillStyle = 'rgba(255,255,255,0.38)'; g.fillRect(24, 26, 80, 9);   // sky reflection
+      g.fillStyle = '#EAE0CC'; g.fillRect(62, 26, 4, 70);                  // mullion
+      g.fillStyle = '#E0D2B5'; g.fillRect(14, 100, 100, 6);                // sill
+    } else {
+      var gg = g.createLinearGradient(0, 0, 128, 128);
+      gg.addColorStop(0, '#C3CCCD'); gg.addColorStop(0.5, '#E3E7E4'); gg.addColorStop(1, '#BFC8C8');
+      g.fillStyle = gg; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#D8C597'; g.fillRect(0, 0, 128, 11);                  // gold spandrel band
+      g.fillStyle = 'rgba(154,123,47,0.55)'; g.fillRect(0, 0, 3, 128); g.fillRect(63, 0, 2, 128);
+    }
+    var t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    return t;
+  }
+  function meshFrom(buf, mat){
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(buf.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(buf.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(buf.u, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(buf.c, 3));
+    g.setIndex(buf.i);
+    var m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; world.add(m); return m;
+  }
+  meshFrom(stoneBuf, new THREE.MeshStandardMaterial({ map: facadeTexture('stone'), vertexColors: true,
+    roughness: 0.82, metalness: 0.0, envMapIntensity: 0.55 }));
+  meshFrom(glassBuf, new THREE.MeshStandardMaterial({ map: facadeTexture('glass'),
+    roughness: 0.2, metalness: 0.35, envMapIntensity: 1.15 }));
+  meshFrom(roofBuf, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.45 }));
+  var edgeGeo = new THREE.BufferGeometry();
+  edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePts, 3));
+  var edgeMat = new THREE.LineBasicMaterial({ color: L(C.gold), transparent: true, opacity: 0.4 });
+  world.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+  // ---- Ground: streets, lane markings, crossings, sidewalks and the park ----
+  function groundTexture(){
+    var R = small ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = R;
+    var g = cv.getContext('2d'), k = R / S;
+    var X = function(v){ return (v + S/2) * k; };
+    g.fillStyle = '#D6CDBD'; g.fillRect(0, 0, R, R);                       // warm light asphalt
+    for (var a = 0; a < N; a++) for (var b = 0; b < N; b++){
+      var cx = a*GAP - half, cz = b*GAP - half;
+      g.fillStyle = '#EEE6D6'; g.fillRect(X(cx-0.88), X(cz-0.88), 1.76*k, 1.76*k);   // sidewalk
+      g.fillStyle = '#E4DAC7'; g.fillRect(X(cx-0.78), X(cz-0.78), 1.56*k, 1.56*k);   // lot
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = Math.max(1, k*0.025);
+    g.setLineDash([k*0.16, k*0.14]);
+    for (var i = 0; i <= N; i++){
+      var r = -half - GAP/2 + i*GAP;
+      g.beginPath(); g.moveTo(X(r), 0); g.lineTo(X(r), R); g.stroke();
+      g.beginPath(); g.moveTo(0, X(r)); g.lineTo(R, X(r)); g.stroke();
+    }
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,0.85)';                                // zebra crossings
+    for (var ix = 0; ix <= N; ix++) for (var iz = 0; iz <= N; iz++){
+      if (rnd() > 0.45) continue;
+      var rx = -half - GAP/2 + ix*GAP, rz = -half - GAP/2 + iz*GAP;
+      for (var s = -2; s <= 2; s++){
+        g.fillRect(X(rx + s*0.07 - 0.02), X(rz + 0.46), 0.04*k, 0.2*k);
+      }
+    }
+    parks.forEach(function(p){
+      g.fillStyle = '#D2DCC6'; g.fillRect(X(p[0]-0.78), X(p[1]-0.78), 1.56*k, 1.56*k);   // lawn
+      g.fillStyle = '#EFE7D7';
+      g.fillRect(X(p[0]-0.78), X(p[1]-0.07), 1.56*k, 0.14*k); g.fillRect(X(p[0]-0.07), X(p[1]-0.78), 0.14*k, 1.56*k);
+      g.beginPath(); g.arc(X(p[0]), X(p[1]), 0.42*k, 0, Math.PI*2); g.fill();
+      g.strokeStyle = 'rgba(184,150,62,0.75)'; g.lineWidth = 0.035*k;
+      g.beginPath(); g.arc(X(p[0]), X(p[1]), 0.42*k, 0, Math.PI*2); g.stroke();
+    });
+    var fade = 0.07*R, cols = ['rgba(239,231,216,1)', 'rgba(239,231,216,0)'], gr;   // blend edges into the land
+    gr = g.createLinearGradient(0,0,fade,0); gr.addColorStop(0,cols[0]); gr.addColorStop(1,cols[1]); g.fillStyle=gr; g.fillRect(0,0,fade,R);
+    gr = g.createLinearGradient(R,0,R-fade,0); gr.addColorStop(0,cols[0]); gr.addColorStop(1,cols[1]); g.fillStyle=gr; g.fillRect(R-fade,0,fade,R);
+    gr = g.createLinearGradient(0,0,0,fade); gr.addColorStop(0,cols[0]); gr.addColorStop(1,cols[1]); g.fillStyle=gr; g.fillRect(0,0,R,fade);
+    gr = g.createLinearGradient(0,R,0,R-fade); gr.addColorStop(0,cols[0]); gr.addColorStop(1,cols[1]); g.fillStyle=gr; g.fillRect(0,R-fade,R,fade);
+    var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t;
+  }
+  var land = new THREE.Mesh(new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshStandardMaterial({ color: L(0xEFE7D8), roughness: 1, envMapIntensity: 0.4 }));
+  land.rotation.x = -Math.PI/2; land.position.y = -0.01; land.receiveShadow = true; world.add(land);
+  var streets = new THREE.Mesh(new THREE.PlaneGeometry(S, S),
+    new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 0.93, envMapIntensity: 0.4 }));
+  streets.rotation.x = -Math.PI/2; streets.receiveShadow = true; world.add(streets);
+
+  // ---- Street trees (instanced) ----
+  var treeSpots = [];
+  for (var ta = 0; ta < N; ta++) for (var tb = 0; tb < N; tb++){
+    var tx = ta*GAP - half, tz = tb*GAP - half;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dv){
+      [-0.45, 0.45].forEach(function(o){
+        if (rnd() < 0.3) treeSpots.push([tx + dv[0]*0.83 + dv[1]*o, tz + dv[1]*0.83 + dv[0]*o, 0.8 + rnd()*0.45]);
+      });
+    });
+  }
+  parks.forEach(function(p){
+    [[-0.55,-0.55],[0.55,-0.55],[-0.55,0.55],[0.55,0.55],[-0.6,0],[0.6,0],[0,-0.6],[0,0.6]].forEach(function(o, i){
+      if (i < 4 || rnd() < 0.5) treeSpots.push([p[0] + o[0], p[1] + o[1], 1.0 + rnd()*0.3]);
+    });
+  });
+  var trunkGeo = new THREE.CylinderGeometry(0.02, 0.03, 0.26, 6); trunkGeo.translate(0, 0.13, 0);
+  var crownGeo = new THREE.IcosahedronGeometry(0.17, 1); crownGeo.translate(0, 0.4, 0);
+  var trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: L(0x8A7A66), roughness: 1 }), treeSpots.length);
+  var crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.9, flatShading: true, envMapIntensity: 0.5 }), treeSpots.length);
+  var dummy = new THREE.Object3D(), SAGES = [L(0x6B8F71), L(0x7C9C7C), L(0x5F8166), L(0x88A585)];
+  treeSpots.forEach(function(t, i){
+    dummy.position.set(t[0], 0, t[1]); dummy.rotation.set(0, rnd()*Math.PI, 0); dummy.scale.setScalar(t[2]);
+    dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix); crowns.setMatrixAt(i, dummy.matrix);
+    crowns.setColorAt(i, SAGES[i % SAGES.length]);
+  });
+  trunks.castShadow = crowns.castShadow = true; crowns.receiveShadow = true;
+  world.add(trunks); world.add(crowns);
+
+  // ---- Traffic (instanced cars, driving on the left as in India) ----
+  var carN = small ? 36 : 64, Lr = half + GAP*0.9, cars = [];
+  var bodyGeo = new THREE.BoxGeometry(0.34, 0.09, 0.16); bodyGeo.translate(0, 0.065, 0);
+  var cabGeo = new THREE.BoxGeometry(0.18, 0.07, 0.14); cabGeo.translate(-0.02, 0.14, 0);
+  var bodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.35, metalness: 0.25 }), carN);
+  var cabins = new THREE.InstancedMesh(cabGeo, new THREE.MeshStandardMaterial({ color: L(0x596164), roughness: 0.15, metalness: 0.5 }), carN);
+  var CARCOL = [L(0xFFFFFF), L(0xF2EEE6), L(0x2B2B2B), L(0xB8963E), L(0xB5654A), L(0x6B8F71), L(0x9AA3A6), L(0xFFFFFF)];
+  for (var ci = 0; ci < carN; ci++){
+    var horiz = rnd() < 0.5, dir = rnd() < 0.5 ? 1 : -1;
+    cars.push({ horiz: horiz, dir: dir, line: Math.floor(rnd()*(N+1)), pos: (rnd()*2-1)*Lr,
+                speed: 0.55 + rnd()*0.9, lane: (horiz ? -dir : dir)*0.17 });
+    bodies.setColorAt(ci, CARCOL[ci % CARCOL.length]);
+  }
+  bodies.castShadow = cabins.castShadow = true;
+  bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage); cabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  world.add(bodies); world.add(cabins);
+  function updateCars(dt){
+    cars.forEach(function(c, i){
+      c.pos += c.dir*c.speed*dt;
+      if (c.pos > Lr) c.pos = -Lr; else if (c.pos < -Lr) c.pos = Lr;
+      var r = -half - GAP/2 + c.line*GAP;
+      if (c.horiz){ dummy.position.set(c.pos, 0, r + c.lane); dummy.rotation.set(0, c.dir > 0 ? 0 : Math.PI, 0); }
+      else { dummy.position.set(r + c.lane, 0, c.pos); dummy.rotation.set(0, c.dir > 0 ? -Math.PI/2 : Math.PI/2, 0); }
+      dummy.scale.setScalar(1); dummy.updateMatrix();
+      bodies.setMatrixAt(i, dummy.matrix); cabins.setMatrixAt(i, dummy.matrix);
+    });
+    bodies.instanceMatrix.needsUpdate = true; cabins.instanceMatrix.needsUpdate = true;
+  }
+  updateCars(0);
+
+  // ---- Scene 2: shops that open, some of which fail ----
+  var shops = [];
+  var shopGeo = new THREE.BoxGeometry(0.34, 0.3, 0.34); shopGeo.translate(0, 0.15, 0);
+  var awningGeo = new THREE.BoxGeometry(0.42, 0.03, 0.42); awningGeo.translate(0, 0.32, 0);
+  for (var s = 0; s < 34; s++){
+    var b = solids[Math.floor(rnd()*solids.length)];
+    var mat = new THREE.MeshStandardMaterial({ color: L(C.champ), emissive: L(C.gold), emissiveIntensity: 0.3,
+      transparent: true, opacity: 0, roughness: 0.6 });
+    var awnMat = new THREE.MeshStandardMaterial({ color: L(C.gold), metalness: 0.4, roughness: 0.4, transparent: true, opacity: 0 });
+    var shop = new THREE.Group();
+    shop.add(new THREE.Mesh(shopGeo, mat)); shop.add(new THREE.Mesh(awningGeo, awnMat));
+    shop.position.set(b.x + (rnd() < .5 ? -1 : 1)*(b.w/2 + 0.2), 0, b.z + (rnd()-.5)*b.d*0.6);
+    shop.scale.setScalar(0.001); world.add(shop);
+    shops.push({ g: shop, mat: mat, awn: awnMat, fails: rnd() < 0.45, delay: rnd()*0.35 });
+  }
+  var failColor = L(C.terra), okColor = L(C.champ);
+
+  // ---- Scene 3: demand heat zones ----
+  function glowTexture(){
+    var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    var g = cv.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0, 'rgba(184,150,62,0.85)'); gr.addColorStop(0.45, 'rgba(232,217,181,0.55)');
+    gr.addColorStop(1, 'rgba(232,217,181,0)');
+    g.fillStyle = gr; g.fillRect(0,0,128,128);
+    var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  var glowTex = glowTexture();
+  var zoneSpots = [[BEST[0],BEST[1],3.2],[5.2,2.6,3.0],[0.4,5.8,2.6],[-6.4,4.6,2.2],[3.8,-6.0,2.4],[7.4,-1.8,1.8]];
+  var zones = zoneSpots.map(function(z, i){
+    var g = new THREE.Group(); g.position.set(z[0], 0.03, z[1]);
+    var disc = new THREE.Mesh(new THREE.PlaneGeometry(z[2]*2.6, z[2]*2.6),
+      new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false }));
+    disc.rotation.x = -Math.PI/2; g.add(disc);
+    var colMat = new THREE.MeshBasicMaterial({ color: L(C.gold), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    var column = new THREE.Mesh(new THREE.CylinderGeometry(z[2]*0.55, z[2]*0.9, 1, 48, 1, true), colMat);
+    column.geometry.translate(0, 0.5, 0); column.scale.y = 0.001; g.add(column);
+    world.add(g);
+    return { g: g, disc: disc, column: column, colMat: colMat, h: 2.4 + z[2]*1.2, i: i };
+  });
+
+  // ---- Scene 4: competitor pins in clusters ----
+  var pinGeoHead = new THREE.SphereGeometry(0.2, 20, 14), pinGeoBody = new THREE.ConeGeometry(0.13, 0.5, 16);
+  pinGeoBody.rotateX(Math.PI); pinGeoBody.translate(0, 0.25, 0); pinGeoHead.translate(0, 0.62, 0);
+  var pinMat = new THREE.MeshStandardMaterial({ color: L(C.terra), roughness: 0.4, metalness: 0.1, envMapIntensity: 0.8 });
+  var pins = [], clusters = [[-1.15,-1.15,9],[3.45,4.6,8],[-5.75,1.15,7],[1.15,-5.75,6]];
+  function addPin(x, z){
+    var p = new THREE.Group();
+    var m1 = new THREE.Mesh(pinGeoBody, pinMat), m2 = new THREE.Mesh(pinGeoHead, pinMat);
+    m1.castShadow = m2.castShadow = true; p.add(m1); p.add(m2);
+    p.position.set(x, 0, z); p.scale.setScalar(0.001); world.add(p); pins.push({ g: p, delay: rnd()*0.4 });
+  }
+  clusters.forEach(function(cl){
+    for (var k = 0; k < cl[2]; k++){
+      var a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*1.8;
+      addPin(cl[0] + Math.cos(a)*r, cl[1] + Math.sin(a)*r);
+    }
+  });
+  for (var q = 0; q < 10; q++) addPin((rnd()-.5)*24, (rnd()-.5)*24);
+
+  // ---- Scene 5: a small "forest" of gold decision trees ----
+  var forest = new THREE.Group(); forest.position.set(0, 3.2, 0); scene.add(forest);
+  var treeMat = new THREE.LineBasicMaterial({ color: L(C.gold), transparent: true, opacity: 0.95 });
+  var nodeMat = new THREE.MeshStandardMaterial({ color: L(C.gold), metalness: 0.6, roughness: 0.3 });
+  var nodeGeo = new THREE.SphereGeometry(0.07, 10, 8);
+  var trees = [];
+  function buildTree(ox, scale){
+    var segs = [], nodes = [], depth = 5;
+    (function grow(x, y, spread, d){
+      nodes.push({ d: d, p: [x, y, 0] });
+      if (d === depth) return;
+      var cy = y - 1.05*scale;
+      [-1, 1].forEach(function(dir){
+        var cx = x + dir*spread;
+        segs.push({ d: d, a: [x, y, 0], b: [cx, cy, 0] });
+        grow(cx, cy, spread*0.52, d+1);
+      });
+    })(ox, 6.2*scale, 2.3*scale, 0);
+    segs.sort(function(u, v){ return u.d - v.d; });
+    var arr = []; segs.forEach(function(s){ arr.push(s.a[0],s.a[1],s.a[2], s.b[0],s.b[1],s.b[2]); });
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g.setDrawRange(0, 0);
+    var line = new THREE.LineSegments(g, treeMat); forest.add(line);
+    var nodeMeshes = nodes.map(function(n){
+      var m = new THREE.Mesh(nodeGeo, nodeMat); m.position.fromArray(n.p); m.scale.setScalar(0.001 + scale*0.9);
+      m.userData.d = n.d; m.visible = false; forest.add(m); return m;
+    });
+    trees.push({ line: line, count: arr.length/3, nodes: nodeMeshes });
+  }
+  buildTree(-7.6, 0.66); buildTree(0, 1.0); buildTree(7.6, 0.66);
+  var orb = new THREE.Mesh(new THREE.SphereGeometry(0.75, 48, 32),
+    new THREE.MeshStandardMaterial({ color: L(C.gold), metalness: 0.85, roughness: 0.18, envMapIntensity: 1.3 }));
+  orb.position.set(0, 7.4, 0); orb.scale.setScalar(0.001); scene.add(orb);
+  var orbRing = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.025, 8, 96),
+    new THREE.MeshBasicMaterial({ color: L(C.gold), transparent: true, opacity: 0 }));
+  orbRing.position.copy(orb.position); scene.add(orbRing);
+
+  // ---- Scene 6: the answer — big gold pin on the best block + ripples ----
+  var best = zones[0];
+  var bigPin = new THREE.Group();
+  var goldMat = new THREE.MeshStandardMaterial({ color: L(C.gold), metalness: 0.85, roughness: 0.2, envMapIntensity: 1.35 });
+  var bpBody = new THREE.ConeGeometry(0.62, 2.1, 48); bpBody.rotateX(Math.PI); bpBody.translate(0, 1.05, 0);
+  var bpHead = new THREE.SphereGeometry(0.95, 56, 40); bpHead.translate(0, 2.55, 0);
+  var bpDot = new THREE.SphereGeometry(0.36, 32, 20); bpDot.translate(0, 2.55, 0.72);
+  [new THREE.Mesh(bpBody, goldMat), new THREE.Mesh(bpHead, goldMat),
+   new THREE.Mesh(bpDot, new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.3 }))].forEach(function(m){
+    m.castShadow = true; bigPin.add(m);
+  });
+  bigPin.scale.setScalar(0.8);
+  bigPin.position.set(BEST[0], 16, BEST[1]); bigPin.visible = false; world.add(bigPin);
+  var ripples = [0,1,2].map(function(){
+    var r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 72),
+      new THREE.MeshBasicMaterial({ color: L(C.gold), transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    r.rotation.x = -Math.PI/2; r.position.set(BEST[0], 0.05, BEST[1]); world.add(r); return r;
+  });
+
+  // ---------- Camera keyframes per scene ----------
+  var KEYS = [
+    { pos: [27, 21, 27], tgt: [0, 0.5, 0] },     // 1 hero
+    { pos: [11, 7.5, 13], tgt: [0, 0.6, 0] },    // 2 dive toward the city
+    { pos: [17, 17, 19], tgt: [0, 0.8, 0] },     // 3 demand from above
+    { pos: [13, 11, 16], tgt: [0, 0.5, 0] },     // 4 competition clusters
+    { pos: [0, 9.4, 34], tgt: [0, 5.4, 0] },     // 5 the forest
+    null                                          // 6 computed from the best block
+  ];
+  var tmpV = new THREE.Vector3(), camPos = new THREE.Vector3(27, 21, 27), camTgt = new THREE.Vector3(0, 0.5, 0);
+  var mobile = false;
+  function keyframe(i){
+    if (i < 5) return { pos: new THREE.Vector3().fromArray(KEYS[i].pos), tgt: new THREE.Vector3().fromArray(KEYS[i].tgt) };
+    var t = world.localToWorld(tmpV.set(BEST[0], 1.2, BEST[1]).clone());
+    return { pos: t.clone().add(new THREE.Vector3(6.5, 12.5, 8.5)), tgt: t };
+  }
+
+  function resize(){
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    mobile = w < 760;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Desktop: the text card sits on the left, so frame the 3D subject right of centre.
+    if (mobile) camera.clearViewOffset(); else camera.setViewOffset(w, h, -w*0.17, 0, w, h);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', function(){ resize(); if (reduce) render(0, 0); });
+  resize();
+
+  var rotY = 0.6, last = performance.now(), visible = true;
+
+  // Adaptive quality: if this device can't hold a smooth frame rate, first drop to
+  // 1x pixel ratio, then switch off shadows. Fast machines keep full quality.
+  var perf = { frames: 0, t0: 0, stage: 0 };
+  function adapt(now){
+    if (perf.stage >= 2) return;
+    perf.frames++;
+    if (perf.frames === 30) perf.t0 = now;
+    if (perf.frames !== 120) return;
+    var fps = 90 / ((now - perf.t0) / 1000);
+    if (perf.stage === 0 && fps < 45){
+      perf.stage = 1; perf.frames = 0; renderer.setPixelRatio(1); resize();
+    } else if (perf.stage === 1 && fps < 32){
+      perf.stage = 2; renderer.shadowMap.enabled = false;
+      scene.traverse(function(o){ if (o.material) o.material.needsUpdate = true; });
+    } else { perf.stage = 2; }
+  }
+  document.addEventListener('visibilitychange', function(){ visible = !document.hidden; });
+
+  function render(p, t){
+    world.rotation.y = rotY;
+
+    // ----- camera -----
+    var k = Math.min(4, Math.floor(p)), f = ss(0, 1, p - k);
+    var A = keyframe(k), B = keyframe(k + 1);
+    var dPos = A.pos.lerp(B.pos, f), dTgt = A.tgt.lerp(B.tgt, f);
+    if (mobile){ dPos.sub(dTgt).multiplyScalar(1.45).add(dTgt); }
+    camPos.lerp(dPos, reduce ? 1 : 0.09); camTgt.lerp(dTgt, reduce ? 1 : 0.09);
+    camera.position.copy(camPos); camera.lookAt(camTgt);
+
+    // ----- city: soften edges while the forest is on stage -----
+    edgeMat.opacity = 0.4 * (1 - 0.6*ss(3.4, 3.9, p) + 0.6*ss(4.4, 4.9, p));
+
+    // ----- scene 2: shops open, some fail -----
+    shops.forEach(function(s){
+      var appear = ss(0.35 + s.delay, 0.75 + s.delay, p);
+      var leave = 1 - ss(1.35, 1.7, p);
+      var fail = s.fails ? ss(0.95 + s.delay*0.5, 1.25 + s.delay*0.5, p) : 0;
+      s.g.scale.setScalar(Math.max(0.001, backOut(appear) * (1 - fail*0.55)));
+      s.g.position.y = -fail * 0.2;
+      s.mat.color.copy(okColor).lerp(failColor, fail);
+      s.mat.emissiveIntensity = 0.3 * (1 - fail);
+      s.mat.opacity = appear * leave * (1 - fail*0.75);
+      s.awn.opacity = s.mat.opacity;
+      s.g.visible = s.mat.opacity > 0.01;
+    });
+
+    // ----- scene 3: demand heat rises -----
+    zones.forEach(function(z){
+      var rise = ss(1.35 + z.i*0.06, 1.95 + z.i*0.06, p);
+      var dim = 1 - 0.6*ss(2.4, 2.9, p) - 0.4*ss(3.3, 3.6, p);
+      if (z.i === 0) dim = Math.max(dim, 0.85*ss(4.55, 5.0, p));   // best block glows again under the pin
+      var breathe = reduce ? 1 : (0.92 + 0.08*Math.sin(t*1.6 + z.i));
+      z.disc.material.opacity = rise * dim * 0.95;
+      z.column.scale.y = Math.max(0.001, rise * z.h * breathe * (z.i === 0 && p > 4.5 ? 0.5 : 1));
+      z.colMat.opacity = rise * dim * 0.16;
+      z.g.visible = z.disc.material.opacity > 0.01;
+    });
+
+    // ----- scene 4: competitors pop up -----
+    pins.forEach(function(pn){
+      var up = ss(2.3 + pn.delay, 2.8 + pn.delay, p) * (1 - ss(3.3, 3.6, p));
+      pn.g.scale.setScalar(Math.max(0.001, backOut(up)));
+      pn.g.visible = up > 0.01;
+    });
+
+    // ----- scene 5: trees grow, then collapse into one value -----
+    var grow = ss(3.35, 3.95, p), collapse = ss(4.15, 4.45, p);
+    trees.forEach(function(tr){
+      tr.line.geometry.setDrawRange(0, Math.floor(tr.count * grow / 2) * 2);
+      tr.nodes.forEach(function(n){ n.visible = grow > 0.001 && grow >= (n.userData.d + 0.5) / 6; });
+    });
+    forest.visible = grow > 0.001 && collapse < 0.999;
+    forest.scale.setScalar(Math.max(0.001, 1 - collapse));
+    forest.position.y = 3.2 + collapse * 4.2;
+    treeMat.opacity = 0.95 * (1 - collapse*0.6);
+    var orbIn = ss(4.2, 4.45, p), orbOut = ss(4.5, 4.62, p);
+    orb.scale.setScalar(Math.max(0.001, backOut(orbIn) * (1 - orbOut)));
+    orb.visible = orbIn > 0.001 && orbOut < 0.999;
+    orbRing.material.opacity = orbIn * (1 - orbOut) * 0.8;
+    orbRing.rotation.z = t * 0.6; orbRing.rotation.x = 0.4;
+
+    // ----- scene 6: the pin drops, ripples spread -----
+    var drop = ss(4.55, 4.92, p);
+    bigPin.visible = drop > 0.001;
+    bigPin.position.y = lerp(16, 0, bounceOut(drop));
+    bigPin.rotation.y = reduce ? 0.5 : 0.5 + Math.sin(t*0.8)*0.15*drop;
+    var landed = ss(4.8, 4.95, p);
+    ripples.forEach(function(r, i){
+      var ph = reduce ? (i/3) : ((t*0.45 + i/3) % 1);
+      r.scale.setScalar(0.8 + ph*3.6);
+      r.material.opacity = landed * (1 - ph) * 0.55;
+      r.visible = landed > 0.01;
+    });
+
+    renderer.render(scene, camera);
+  }
+
+  if (reduce){
+    // Static scene: hero composition, no animation loop.
+    render(0, 0);
+    return;
+  }
+
+  (function loop(now){
+    requestAnimationFrame(loop);
+    if (!visible) { last = now; return; }
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var p = state.p;
+    rotY += dt * 0.07 * (1 - ss(4.3, 4.8, p));      // slow drift, settles for the answer
+    updateCars(dt);
+    render(p, now / 1000);
+    adapt(now);
+  })(performance.now());
+})();
+</script>
+</body></html>

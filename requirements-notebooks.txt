@@ -1,0 +1,7 @@
+# Everything the app needs, plus what the phase1-phase5 notebooks and Jupyter need.
+-r requirements.txt
+osmnx            # phase 1: download businesses from OpenStreetMap
+matplotlib       # phase 2: charts
+seaborn          # phase 2: charts
+jupyter          # notebook / JupyterLab
+ipykernel        # registers the "Python (geodemand)" kernel

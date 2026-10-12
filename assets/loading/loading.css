@@ -1,0 +1,19 @@
+/* Loading: the analysis scene fills the screen (light ivory, no Streamlit chrome). */
+.block-container { max-width: 1320px !important; padding-top: 1.2rem !important; padding-bottom: 1rem !important; }
+[data-testid="stIFrame"], .stElementContainer iframe, .element-container iframe {
+    height: calc(100vh - 48px) !important; min-height: 560px; width: 100% !important;
+    border: none !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important;
+}
+/* Streamlit sizes the iframe's wrapper with flex-basis = the height argument; let it follow the iframe. */
+.stElementContainer:has(> iframe), .element-container:has(> iframe) { flex: 0 0 auto !important; height: auto !important; }
+
+.ld-error {
+    background: var(--gd-card); border: 1px solid var(--gd-champagne); border-top: 3px solid var(--gd-terracotta);
+    border-radius: 18px; box-shadow: var(--gd-shadow); padding: 30px 32px; margin: 8vh auto 18px auto; max-width: 720px;
+}
+.ld-error h2 { font-family: var(--gd-font-head); margin: 8px 0 6px 0; }
+.ld-error p { color: var(--gd-muted) !important; }
+
+@media (max-width: 768px) {
+    [data-testid="stIFrame"], .stElementContainer iframe, .element-container iframe { height: calc(100vh - 32px) !important; min-height: 640px; }
+}

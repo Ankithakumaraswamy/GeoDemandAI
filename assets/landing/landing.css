@@ -1,0 +1,16 @@
+/* Landing only: let the 3D story run edge to edge and fill the screen under the nav bar.
+   The text sections below are re-centred through their keyed containers. */
+.block-container { max-width: 100% !important; padding: 0 0 3rem 0 !important; }
+.st-key-gd_nav, .st-key-gd_body {
+    max-width: 1200px; width: 100%; margin: 0 auto; padding: 0 2rem; box-sizing: border-box;
+}
+.st-key-gd_nav { padding-top: 14px; padding-bottom: 6px; }
+[data-testid="stIFrame"], .stElementContainer iframe, .element-container iframe {
+    width: 100% !important; height: calc(100vh - 112px) !important; min-height: 560px;
+    border: none !important; border-radius: 0 !important; box-shadow: none !important;
+}
+@media (max-width: 768px) {
+    .st-key-gd_nav, .st-key-gd_body { padding: 0 1rem; }
+    .st-key-gd_nav { padding-top: 10px; }
+    [data-testid="stIFrame"], .stElementContainer iframe, .element-container iframe { height: calc(100vh - 120px) !important; }
+}
