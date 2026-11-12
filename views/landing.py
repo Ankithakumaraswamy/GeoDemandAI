@@ -12,11 +12,11 @@ LANDING_STORY_HEIGHT = 920
 
 HOW_IT_WORKS = [
     ("01", "Choose your business",
-     "Pick one of 15 business categories and a reference location anywhere in Bengaluru."),
+     "Pick one of 15 business categories and any location in Bengaluru."),
     ("02", "We analyse the area",
      "Competition is counted within 500 m and demand within 1 km, then scored by a Random Forest model."),
     ("03", "Get your score & best spots",
-     "See your success probability, a clear verdict, and the 3 strongest alternative locations."),
+     "See your success probability, a clear verdict, and the 3 strongest spots within 1 km."),
 ]
 
 FEATURES = [
@@ -27,7 +27,7 @@ FEATURES = [
      "A machine-learning success probability for your business type at your location.",
      '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><path d="M12 7v4M12 11l-5 4.5M12 11l5 4.5"/></svg>'),
     ("3 recommendations",
-     "The three best-scoring alternative locations in the city for your category.",
+     "The three best-scoring sites within 1 km of your spot for your category.",
      '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>'),
     ("Visual insights",
      "Category mix, probability distribution and the top-ranked locations at a glance.",

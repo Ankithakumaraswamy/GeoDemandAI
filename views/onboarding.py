@@ -18,6 +18,7 @@ from core.features import (COMPETITION_RADIUS_M, DEMAND_RADIUS_M, distances_m,
                            in_coverage, point_features)
 from core.geo import (ATTR_ESRI_SAT, ATTR_ESRI_STREET, BENGALURU_CENTER, TILE_LABELS,
                       TILE_SATELLITE, TILE_STREET, reverse_geocode, search_places)
+from core.insights import plural
 from core.session import go_to
 from views.common import escape, inject_css
 
@@ -262,7 +263,8 @@ def location_controls():
 
 
 def location_card(point, biz):
-    source = {"search": "From search", "gps": "Your current location", "map": "Pinned on the map"}[point["source"]]
+    source = {"search": "From search", "gps": "Your current location", "map": "Pinned on the map",
+              "recommendation": "Recommended spot"}.get(point.get("source"), "Saved location")
     acc = f" · accurate to ~{point['accuracy']:.0f} m" if point.get("accuracy") else ""
     full = f'<div class="ob-loc-meta ob-loc-full">{escape(point["full"])}</div>' if point.get("full") else ""
     covered = in_coverage(point["lat"], point["lon"])
@@ -270,7 +272,7 @@ def location_card(point, biz):
     if covered:
         comp, demand = point_features(point["lat"], point["lon"], biz)
         stats = (f'<div class="ob-stats"><div><b>{demand:,}</b><span>businesses within 1 km</span></div>'
-                 f'<div><b>{comp:,}</b><span>existing {escape(pretty(biz).lower())}s within 500 m</span></div></div>')
+                 f'<div><b>{comp:,}</b><span>existing {escape(plural(biz))} within 500 m</span></div></div>')
     st.markdown(f"""
 <div class="ob-loc">
   <div class="ob-loc-src"><span class="gd-badge gd-badge-gold">{source}</span></div>
@@ -342,7 +344,7 @@ def step_location():
   <span><i class="ring gold"></i>{DEMAND_RADIUS_M // 1000} km demand radius</span>
   <span><i class="ring terra"></i>{COMPETITION_RADIUS_M} m competition radius</span>
   <span><i class="dot gold"></i>Businesses nearby</span>
-  <span><i class="dot terra"></i>Existing {escape(pretty(biz).lower())}s</span>
+  <span><i class="dot terra"></i>Existing {escape(plural(biz))}</span>
 </div>""", unsafe_allow_html=True)
 
     with right:

@@ -16,7 +16,7 @@ from core.backend import df, model
 from core.features import (COMPETITION_RADIUS_M, DEMAND_RADIUS_M, best_alternatives,
                            distances_m, predict_at_point)
 from core.accounts import save_search
-from core.geo import reverse_geocode
+from core.geo import reverse_area, reverse_geocode
 from core.session import go_to
 from views.common import asset, escape, inject_css
 
@@ -45,7 +45,7 @@ def name_alternatives(alternatives):
             time.sleep(1.0)
         found = reverse_geocode(*key)
         st.session_state.setdefault("_geo_seen", set()).add(key)
-        alt["area"] = area_from(found[1]) if found and found[1] else None
+        alt["area"] = reverse_area(*key) or (area_from(found[1]) if found and found[1] else None)
     return alternatives
 
 

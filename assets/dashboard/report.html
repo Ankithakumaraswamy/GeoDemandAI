@@ -29,6 +29,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}
 th{text-align:left;font-size:.68rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--champ);padding:8px 6px}
 td{padding:10px 6px;border-bottom:1px solid rgba(232,217,181,.6);vertical-align:top}
 td small{color:var(--muted)}
+.analysis{padding-left:18px;line-height:1.6}.analysis li{margin:6px 0}.analysis b{color:#9A7B2F}
 .notes{margin-top:28px;font-size:.78rem;color:var(--muted);line-height:1.6;border-top:1px solid var(--champ);padding-top:16px}
 .print{position:fixed;right:20px;top:20px;background:var(--gold);color:#fff;border:none;border-radius:10px;padding:10px 16px;font:600 .85rem Inter,Arial;cursor:pointer}
 @media print{body{background:#fff;padding:0}.page{border:none;border-top:4px solid var(--gold);border-radius:0}.print{display:none}}
@@ -49,9 +50,12 @@ td small{color:var(--muted)}
   </div>
   <div class="summary">{{summary}}</div>
 
-  <h2>Better opportunities</h2>
+  <h2>What these numbers mean for you</h2>
+  <ul class="analysis">{{analysis}}</ul>
+
+  <h2>Best spots within 1 km</h2>
   <table>
-    <tr><th>#</th><th>Location</th><th>Success</th><th>Demand</th><th>Competition</th></tr>
+    <tr><th>#</th><th>Location</th><th>Distance</th><th>Success</th><th>Demand</th><th>Competition</th></tr>
     {{alternatives}}
   </table>
 
@@ -59,7 +63,7 @@ td small{color:var(--muted)}
     <b>How these numbers are made.</b> Competition = businesses of the same category within 500 m. Demand = businesses of any
     category within 1 km. Success probability comes from a Random Forest ({{trees}} trees) trained on 13,672 Bengaluru
     businesses from OpenStreetMap. Verdict bands: strong above 60%, moderate 30–60%, risky 30% or below.
-    Recommendations are existing business sites scored as if you opened there.
+    Recommendations are existing business sites within 1 km of your spot, scored as if you opened there.
   </div>
 </div>
 </body></html>

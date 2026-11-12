@@ -80,6 +80,10 @@ def sign_out():
     for key in ["user", "user_name", "auth_token", "last_result", "budget", "timeline", "ob_type",
                 "custom_business", "location_point", "ob_results", "ob_last_click", "ob_geo_error"]:
         st.session_state[key] = None
+    # Per-user dashboard state: the next person to sign in on this browser must not see it.
+    for key in ["history", "dash_point", "dash_results", "dash_run", "dash_last_run", "dash_error",
+                "map_focus", "dash_geo_pending", "ob_geo_pending"]:
+        st.session_state.pop(key, None)
     st.session_state["ob_other"] = False
     st.session_state["target_customers"] = []
     st.session_state["ob_step"] = 1

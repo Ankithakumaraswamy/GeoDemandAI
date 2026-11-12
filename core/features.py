@@ -78,19 +78,49 @@ def rank_locations(business_type):
                               ascending=[False, False, True]).reset_index(drop=True)
 
 
-def best_alternatives(business_type, lat, lon, k=3, min_distance_m=1000):
-    """Top-k alternative spots, at least `min_distance_m` from the user's pin and from each other."""
+RECOMMEND_RADIUS_M = DEMAND_RADIUS_M   # recommendations stay inside the analysed 1 km area
+SAME_SPOT_M = 30                       # closer than this to the pin is the pin itself
+MIN_GAP_M = 150                        # keep the recommended spots visibly distinct
+
+
+def best_alternatives(business_type, lat, lon, k=3, radius_m=RECOMMEND_RADIUS_M,
+                      min_gap_m=MIN_GAP_M, same_spot_m=SAME_SPOT_M):
+    """Top-k alternative spots WITHIN `radius_m` of the user's pin (the analysed 1 km area).
+
+    Candidates are the dataset's real sites around the pin, each scored for `business_type`
+    exactly like predict_at_point. Ties (common, the model saturates) are broken by more
+    demand, then less competition, then shorter distance from the pin. Picks are kept at
+    least `min_gap_m` apart; if that leaves fewer than k, the gap rule is relaxed so the
+    user still gets k distinct sites when the area has them. Each pick carries `distance_m`.
+    """
     ranked = rank_locations(business_type).drop_duplicates(subset=['latitude', 'longitude'])
+    lat_r, lon_r = np.radians(ranked['latitude'].to_numpy()), np.radians(ranked['longitude'].to_numpy())
+    lat0, lon0 = np.radians(lat), np.radians(lon)
+    a = (np.sin((lat_r - lat0) / 2) ** 2
+         + np.cos(lat0) * np.cos(lat_r) * np.sin((lon_r - lon0) / 2) ** 2)
+    dist = EARTH_RADIUS_M * 2 * np.arctan2(np.sqrt(a), np.sqrt(1 - a))
+    near = ranked.assign(distance_m=dist)
+    near = near[(near['distance_m'] <= radius_m) & (near['distance_m'] >= same_spot_m)]
+    near = near.sort_values(['probability', 'demand_score', 'competition_score', 'distance_m'],
+                            ascending=[False, False, True, True])
+    rows = [r._asdict() for r in near.itertuples(index=False)]
+
     picks = []
-    for row in ranked.itertuples(index=False):
-        here = (row.latitude, row.longitude)
-        if _haversine_m(lat, lon, *here) < min_distance_m:
-            continue
-        if any(_haversine_m(p['latitude'], p['longitude'], *here) < min_distance_m for p in picks):
-            continue
-        picks.append(row._asdict())
+    for gap in (min_gap_m, 0):
+        for row in rows:
+            if len(picks) == k:
+                break
+            if any(p is row for p in picks):
+                continue
+            if any(_haversine_m(p['latitude'], p['longitude'], row['latitude'], row['longitude']) < gap
+                   for p in picks):
+                continue
+            picks.append(row)
         if len(picks) == k:
             break
+    for p in picks:
+        p['distance_m'] = float(p['distance_m'])
+    picks.sort(key=lambda p: (-p['probability'], -p['demand_score'], p['competition_score'], p['distance_m']))
     return picks
 
 

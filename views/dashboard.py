@@ -18,13 +18,13 @@ from streamlit_folium import st_folium
 from streamlit_js_eval import get_geolocation
 
 from core.backend import le
-from core.features import COMPETITION_RADIUS_M, DEMAND_RADIUS_M, in_coverage
+from core.features import COMPETITION_RADIUS_M, DEMAND_RADIUS_M, RECOMMEND_RADIUS_M, in_coverage
 from core.geo import (ATTR_ESRI_SAT, ATTR_ESRI_STREET, TILE_SATELLITE, TILE_STREET,
                       reverse_geocode, search_places)
 from core.insights import (STRONG_AT, MODERATE_AT, city_distribution, competition_line,
                            competitor_points, demand_line, feature_importances, nearby_points,
                            nearest_competitors, neighbourhood_mix, opportunity_points, percentile,
-                           pretty, score_context, summary_text, top_ties)
+                           plural, pretty, score_context, summary_text, verdict, analysis_points)
 from core.features import rank_locations
 from core.session import go_to, sign_out
 from views.common import asset, escape, inject_css
@@ -149,8 +149,10 @@ def command_bar(result):
 
         # status line: what will be analysed
         if target:
-            state = "New location, not analysed yet" if pending else "Analysing"
-            st.markdown(f'<div class="cmd-status {"pending" if pending else ""}"><i></i><b>{state}</b>'
+            changed = bool(pending) or (bool(result) and biz != result["business_type"])
+            state = ("New location, not analysed yet" if pending else
+                     "New business type, not analysed yet" if changed else "Current report")
+            st.markdown(f'<div class="cmd-status {"pending" if changed else ""}"><i></i><b>{state}</b>'
                         f'<span>{escape(custom or pretty(biz))} · {escape(target["label"])}</span>'
                         f'<em>{target["lat"]:.5f}° N, {target["lon"]:.5f}° E</em></div>', unsafe_allow_html=True)
         if target and not covered:
@@ -301,9 +303,12 @@ def metric_strip(result, ctx):
     gain = (best["probability"] - result["probability"]) * 100 if best else 0
     comp_cls = "good" if ctx["competition_pct"] <= 40 else "mid" if ctx["competition_pct"] <= 75 else "bad"
     dem_cls = "good" if ctx["demand_pct"] >= 66 else "mid" if ctx["demand_pct"] >= 33 else "bad"
-    best_html = (f'<b>+{gain:.1f}<small> pts</small></b><span class="m-unit">possible with {escape(alt_title(best))}</span>'
-                 f'<div class="m-line good">Best of 3 recommendations below</div>' if best and gain > 0.05 else
-                 '<b>—</b><span class="m-unit">No higher-scoring spot found</span><div class="m-line good">You already picked a top spot</div>')
+    dist = best.get("distance_m") if best else None
+    best_html = (f'<b>+{gain:.1f}<small> pts</small></b><span class="m-unit">possible with {escape(alt_title(best))}'
+                 f'{f", {dist:,.0f} m away" if dist is not None else ""}</span>'
+                 f'<div class="m-line good">Best site within 1 km (see below)</div>' if best and gain > 0.05 else
+                 '<b>—</b><span class="m-unit">No higher-scoring site within 1 km</span>'
+                 '<div class="m-line good">Your spot is the best in its area</div>')
     st.markdown(f"""
 <div class="mstrip">
   <div class="m">
@@ -325,10 +330,17 @@ def metric_strip(result, ctx):
     <div class="m-line">{'Top-tier spot' if ctx["probability_below"] >= 80 else 'Middle of the pack' if ctx["probability_below"] >= 40 else 'Below most locations'}</div>
   </div>
   <div class="m">
-    <div class="m-label">{ICON_UP}Upside {tip("How many percentage points of success probability the best recommended spot adds over this one.")}</div>
+    <div class="m-label">{ICON_UP}Upside {tip("How many percentage points of success probability the best site within 1 km of your spot adds over this one.")}</div>
     {best_html}
   </div>
 </div>""", unsafe_allow_html=True)
+
+
+def score_summary(result, ctx):
+    """What the numbers mean, in 4–5 lines, right under the score cards."""
+    rows = "".join(f'<li><b>{escape(k)}</b><span>{escape(v)}</span></li>' for k, v in analysis_points(result, ctx))
+    st.markdown(f'<div class="ssum"><div class="ssum-title">What these numbers mean for you</div>'
+                f'<ul>{rows}</ul></div>', unsafe_allow_html=True)
 
 
 def skeleton():
@@ -370,21 +382,35 @@ def section(title, sub=None, num=None):
 
 
 def recommendations(result):
-    ties = top_ties(result["business_type"])
-    note = (f"{ties} locations share the model's top score for this category; shown are the three with the most "
-            f"business activity, at least 1 km apart." if ties > 3 else
-            "The three highest-scoring spots for this category, at least 1 km apart.")
-    section("Better opportunities", f"{note} Each is an existing business site, scored as if you opened there.", "03")
+    alts = result["alternatives"]
+    radius = f"{RECOMMEND_RADIUS_M / 1000:g} km"
+    better = sum(1 for a in alts if a["probability"] - result["probability"] > 0.0005)
+    if not alts:
+        note = (f"There are no other mapped business sites within {radius} of your spot to compare against, "
+                "so your pinned location is the only option the model can score here.")
+    elif better == 0:
+        note = (f"Your spot already scores at least as well as every mapped site within {radius}. "
+                f"Shown for comparison are the {len(alts)} strongest nearby sites.")
+    else:
+        note = (f"The {len(alts)} highest-scoring sites within {radius} of your spot "
+                f"({better} of them beat it). Ties go to more footfall, then fewer rivals, then shorter distance.")
+    section(f"Best spots within {radius}",
+            f"{note} Each is an existing business site, scored as if you opened there.", "03")
+    if not alts:
+        return
     cols = st.columns(3, gap="medium")
-    for i, (col, a) in enumerate(zip(cols, result["alternatives"])):
+    for i, (col, a) in enumerate(zip(cols, alts)):
         gain = (a["probability"] - result["probability"]) * 100
-        gain_html = f'<span class="rec-gain">+{gain:.1f} pts vs your spot</span>' if gain > 0.05 else ""
+        gain_html = (f'<span class="rec-gain">+{gain:.1f} pts vs your spot</span>' if gain > 0.05 else
+                     f'<span class="rec-gain neg">{gain:.1f} pts vs your spot</span>' if gain < -0.05 else "")
+        dist = a.get("distance_m")
+        dist_txt = f" · {dist:,.0f} m from your spot" if dist is not None else ""
         with col:
             with st.container(key=f"rec_{i}"):
                 st.markdown(f"""
 <div class="rec-head"><span class="rec-ord">{i + 1:02d}</span>{gain_html}</div>
 <div class="rec-name">{escape(alt_title(a))}</div>
-<div class="rec-area">{escape(a.get("area") or "Bengaluru")} · {escape(pretty(a["existing_type"]))} on site today</div>
+<div class="rec-area">{escape(a.get("area") or "Bengaluru")}{dist_txt} · {escape(pretty(a["existing_type"]))} on site today</div>
 <div class="rec-prob">{a["probability"] * 100:.1f}<small>%</small></div>
 <div class="rec-bar"><i style="width:{a["probability"] * 100:.1f}%"></i></div>
 <div class="rec-stats">
@@ -435,10 +461,10 @@ def build_map(result, focus):
     folium.Circle([p["lat"], p["lon"]], radius=COMPETITION_RADIUS_M, color=TERRA, weight=1.4, dash_array="5 6",
                   fill=False, tooltip="500 m competition radius").add_to(radius)
 
-    comp = folium.FeatureGroup(name=f"Existing {pretty(biz).lower()}s (competitors)", show=True).add_to(m)
+    comp = folium.FeatureGroup(name=f"Existing {plural(biz)} (competitors)", show=True).add_to(m)
     for lat, lon, name, dist in competitor_points(p["lat"], p["lon"], biz):
         folium.CircleMarker([lat, lon], radius=5, weight=1.5, color="#FFFFFF", fill=True, fill_color=TERRA,
-                            fill_opacity=0.95, tooltip=f"{name} · {dist:.0f} m away").add_to(comp)
+                            fill_opacity=0.95, tooltip=f"{escape(name)} · {dist:.0f} m away").add_to(comp)
 
     density = folium.FeatureGroup(name="Business density (demand)", show=False).add_to(m)
     HeatMap(nearby_points(p["lat"], p["lon"], 2500), radius=14, blur=18, min_opacity=0.25,
@@ -447,11 +473,14 @@ def build_map(result, focus):
     HeatMap(opportunity_points(biz), radius=12, blur=16, min_opacity=0.2,
             gradient={0.3: "#E8D9B5", 0.7: "#6B8F71", 1: "#3F6B48"}).add_to(opp)
 
-    recs = folium.FeatureGroup(name="Top 3 recommendations", show=True).add_to(m)
+    recs = folium.FeatureGroup(name="Top recommendations (within 1 km)", show=True).add_to(m)
     for i, a in enumerate(alts, start=1):
+        dist = a.get("distance_m")
+        dist_txt = f"{dist:,.0f} m" if dist is not None else "—"
         folium.Marker([a["latitude"], a["longitude"]], icon=numbered_icon(i, focus == i - 1),
-                      tooltip=f"#{i} {alt_title(a)}",
+                      tooltip=f"#{i} {escape(alt_title(a))} · {dist_txt} from your spot",
                       popup=popup(f"#{i} {alt_title(a)}", [("Area", escape(a.get("area") or "—")),
+                                                          ("Distance", dist_txt),
                                                           ("Success", f"{a['probability'] * 100:.1f}%"),
                                                           ("Demand", f"{a['demand_score']:,}"),
                                                           ("Competition", f"{a['competition_score']:,}")])
@@ -460,7 +489,7 @@ def build_map(result, focus):
     pin = ('<svg width="36" height="48" viewBox="0 0 34 46"><path d="M17 45C17 45 32 28.5 32 17A15 15 0 0 0 2 17'
            'C2 28.5 17 45 17 45Z" fill="#B8963E" stroke="#fff" stroke-width="2"/><circle cx="17" cy="17" r="6" fill="#fff"/></svg>')
     folium.Marker([p["lat"], p["lon"]], icon=folium.DivIcon(html=pin, icon_size=(36, 48), icon_anchor=(18, 47)),
-                  tooltip=f"Your location · {p['label']}", z_index_offset=1000,
+                  tooltip=f"Your location · {escape(p['label'])}", z_index_offset=1000,
                   popup=popup(p["label"], [("Success", f"{result['probability'] * 100:.1f}%"),
                                            ("Demand", f"{result['demand_score']:,}"),
                                            ("Competition", f"{result['competition_score']:,}")])).add_to(m)
@@ -487,9 +516,14 @@ def build_map(result, focus):
         m.location = [a["latitude"], a["longitude"]]
         m.options["zoom"] = 16
     else:
-        pts = [[p["lat"], p["lon"]]] + [[a["latitude"], a["longitude"]] for a in alts]
+        # Frame the whole 1 km analysis circle (every recommendation lies inside it).
+        import math
+        dlat = DEMAND_RADIUS_M / 111_320
+        dlon = DEMAND_RADIUS_M / (111_320 * max(0.2, math.cos(math.radians(p["lat"]))))
+        pts = ([[p["lat"] - dlat, p["lon"] - dlon], [p["lat"] + dlat, p["lon"] + dlon]]
+               + [[a["latitude"], a["longitude"]] for a in alts])
         m.fit_bounds([[min(x[0] for x in pts), min(x[1] for x in pts)],
-                      [max(x[0] for x in pts), max(x[1] for x in pts)]], padding=(40, 40))
+                      [max(x[0] for x in pts), max(x[1] for x in pts)]], padding=(20, 20))
     return m
 
 
@@ -540,7 +574,7 @@ def compare_chart(result, mode):
 
 
 def map_and_chart(result):
-    section("On the map", "Your spot, its real competitors and the three recommended alternatives.", "02")
+    section("On the map", "Your spot, its real competitors and the best-scoring sites within 1 km.", "02")
     left, right = st.columns([1.3, 1], gap="medium")
     with left:
         with st.container(key="card_map"):
@@ -556,7 +590,7 @@ def map_and_chart(result):
                             key=f"cmp_{mode}")
             cap = ("Each corner is a strength on a 0–100 scale against every location in Bengaluru for this category. "
                    "A bigger gold shape means a stronger spot." if mode == "Radar"
-                   else "Predicted success for your location (gold) and the three recommendations.")
+                   else "Predicted success for your location (gold) and the recommended sites within 1 km.")
             st.markdown(f'<p class="card-cap">{cap}</p>', unsafe_allow_html=True)
 
 
@@ -640,25 +674,32 @@ def breakdown_table(result):
 def report_csv(result):
     p = result["point"]
     rows = [{"option": "Your location", "name": p["label"], "area": "", "latitude": p["lat"], "longitude": p["lon"],
+             "distance_from_your_spot_m": 0,
              "success_probability_pct": round(result["probability"] * 100, 2),
              "competition_score": result["competition_score"], "demand_score": result["demand_score"],
              "verdict": VERDICT[result["verdict"]][0]}]
     for i, a in enumerate(result["alternatives"], start=1):
+        dist = a.get("distance_m")
         rows.append({"option": f"Recommendation #{i}", "name": alt_title(a), "area": a.get("area") or "",
                      "latitude": a["latitude"], "longitude": a["longitude"],
+                     "distance_from_your_spot_m": round(dist) if dist is not None else "",
                      "success_probability_pct": round(a["probability"] * 100, 2),
                      "competition_score": a["competition_score"], "demand_score": a["demand_score"],
-                     "verdict": VERDICT["strong" if a["probability"] > STRONG_AT else "moderate" if a["probability"] > MODERATE_AT else "risk"][0]})
+                     "verdict": VERDICT[verdict(a["probability"])][0]})
     df_out = pd.DataFrame(rows)
     df_out.insert(0, "business", business_label(result))
     return df_out.to_csv(index=False).encode("utf-8")
 
 
 def report_html(result, ctx):
+    def dist_cell(a):
+        return f"{a['distance_m']:,.0f} m" if a.get("distance_m") is not None else "—"
     alts = "".join(
         f"<tr><td>#{i}</td><td>{escape(alt_title(a))}<br><small>{escape(a.get('area') or '')}</small></td>"
+        f"<td>{dist_cell(a)}</td>"
         f"<td>{a['probability'] * 100:.1f}%</td><td>{a['demand_score']:,}</td><td>{a['competition_score']:,}</td></tr>"
-        for i, a in enumerate(result["alternatives"], start=1))
+        for i, a in enumerate(result["alternatives"], start=1)) or (
+        '<tr><td colspan="6">No other mapped business sites within 1 km of this spot.</td></tr>')
     label, cls = VERDICT[result["verdict"]]
     return (asset("dashboard/report.html")
             .replace("{{business}}", escape(business_label(result)))
@@ -672,6 +713,8 @@ def report_html(result, ctx):
             .replace("{{demand}}", f"{result['demand_score']:,}")
             .replace("{{demand_line}}", demand_line(result, ctx))
             .replace("{{summary}}", escape(summary_text(result, ctx)))
+            .replace("{{analysis}}", "".join(f"<li><b>{escape(k)}:</b> {escape(v)}</li>"
+                                             for k, v in analysis_points(result, ctx)))
             .replace("{{alternatives}}", alts)
             .replace("{{trees}}", str(result["model"]["trees"])))
 
@@ -743,6 +786,7 @@ def render_dashboard():
             hero(result, ctx)
             section("The numbers", "The three values behind the score, ranked against every mapped spot in Bengaluru.", "01")
             metric_strip(result, ctx)
+            score_summary(result, ctx)
             map_and_chart(result)
             recommendations(result)
             deeper_insights(result)
