@@ -194,6 +194,8 @@ If no other mapped site lies within 1 km, the dashboard says so instead of showi
 
 ## Requirements
 
+For free public hosting on Streamlit Community Cloud, follow [DEPLOYMENT.md](DEPLOYMENT.md).
+
 - **Python 3.11.** The saved model was trained with scikit-learn 1.2.2, which needs Python 3.11 or older.
   Newer scikit-learn versions cannot open `geodemand_model.pkl`, which is why the versions are pinned.
 - **Anaconda or Miniconda** (recommended, makes Python 3.11 easy) or plain Python 3.11.
