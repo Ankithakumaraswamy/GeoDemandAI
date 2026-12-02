@@ -6,30 +6,52 @@ on the map). The app measures competition and demand at that exact spot, predict
 a machine-learning model, explains the result in plain language, and recommends the three best-scoring sites
 **within 1 km** of your spot.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-FF4B4B?logo=streamlit&logoColor=white)](https://geodemand-ai.streamlit.app/)
+
+**Live demo:** [https://geodemand-ai.streamlit.app/](https://geodemand-ai.streamlit.app/)
+
 ---
 
 ## Contents
 
-1. [The business problem](#the-business-problem)
-2. [Key features](#key-features)
-3. [How it works, end to end](#how-it-works-end-to-end)
-4. [Data pipeline (notebooks)](#data-pipeline-notebooks)
-5. [The model](#the-model)
-6. [How a location is scored](#how-a-location-is-scored)
-7. [How the 3 recommendations are chosen](#how-the-3-recommendations-are-chosen)
-8. [The dashboard, section by section](#the-dashboard-section-by-section)
-9. [Requirements](#requirements)
-10. [Run in a terminal](#run-in-a-terminal) (Windows · macOS · Linux)
-11. [Run in VS Code](#run-in-vs-code)
-12. [Run in Jupyter Notebook](#run-in-jupyter-notebook)
-13. [Using the app](#using-the-app)
-14. [Project structure](#project-structure)
-15. [Settings you can change](#settings-you-can-change)
-16. [Accounts and privacy](#accounts-and-privacy)
-17. [Limitations](#limitations)
-18. [Troubleshooting](#troubleshooting)
-19. [Change log](#change-log)
-20. [Data and credits](#data-and-credits)
+1. [Live demo](#live-demo)
+2. [The business problem](#the-business-problem)
+3. [Key features](#key-features)
+4. [How it works, end to end](#how-it-works-end-to-end)
+5. [Data pipeline (notebooks)](#data-pipeline-notebooks)
+6. [The model](#the-model)
+7. [How a location is scored](#how-a-location-is-scored)
+8. [How the 3 recommendations are chosen](#how-the-3-recommendations-are-chosen)
+9. [The dashboard, section by section](#the-dashboard-section-by-section)
+10. [Requirements](#requirements)
+11. [Run in a terminal](#run-in-a-terminal) (Windows · macOS · Linux)
+12. [Run in VS Code](#run-in-vs-code)
+13. [Run in Jupyter Notebook](#run-in-jupyter-notebook)
+14. [Using the app](#using-the-app)
+15. [Project structure](#project-structure)
+16. [Settings you can change](#settings-you-can-change)
+17. [Accounts and privacy](#accounts-and-privacy)
+18. [Limitations](#limitations)
+19. [Troubleshooting](#troubleshooting)
+20. [Change log](#change-log)
+21. [Data and credits](#data-and-credits)
+
+---
+
+## Live demo
+
+Try the deployed app here, no installation needed: **[https://geodemand-ai.streamlit.app/](https://geodemand-ai.streamlit.app/)**
+
+1. Click **Find My Location** on the landing page and create a free account.
+2. Pick a business type, then search an address, use your GPS position or click on the map.
+3. Read the success probability, the plain-language summary and the 3 best nearby sites within 1 km.
+
+**Notes about the hosted demo**
+- It runs on the free Streamlit Community Cloud. If nobody has used it for a while it goes to sleep, and you
+  may see a *"Yes, get this app back up!"* button. Click it and wait about a minute.
+- Accounts on the demo are kept in temporary storage and can be reset when the app restarts. If sign-in fails,
+  create a new account.
+- Covers Bengaluru only (about 12.84-13.13° N, 77.46-77.77° E).
 
 ---
 
@@ -397,6 +419,7 @@ GeoDemandAI/
 
 ## Accounts and privacy
 
+- On the hosted demo, accounts are kept in temporary storage and can be reset whenever the app restarts.
 - Accounts live only in `users.json` in the project folder. It is created on the first sign-up and is
   **not** uploaded to GitHub (see `.gitignore`).
 - Passwords are stored as salted PBKDF2-SHA256 hashes (200,000 rounds), never in plain text.
@@ -443,6 +466,10 @@ Read the score as a first screen, not a final answer:
 ---
 
 ## Change log
+
+**December 2026**
+- **Deployed to Streamlit Community Cloud.** The app is live at [https://geodemand-ai.streamlit.app/](https://geodemand-ai.streamlit.app/), and the repository is now public.
+- Added a *Live demo* section with usage notes for the hosted version.
 
 **November 2026**
 - **Recommendations now stay within 1 km of the analysed spot.** Previously they had to be *at least* 1 km
